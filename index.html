@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>THE LAST SACRIFICE — रुद्रपुर का रक्षक</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#05070d;font-family:"Segoe UI","Nirmala UI",system-ui,sans-serif;color:#f3f5ff}
+  #app{position:fixed;inset:0}
+  canvas{display:block}
+  .hidden{display:none !important}
+  button{font-family:inherit;cursor:pointer}
+  /* ---------- generic screens ---------- */
+  .screen{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column}
+  /* loading */
+  #loadingScreen{background:radial-gradient(ellipse at 50% 35%,#1b2748 0%,#070a14 65%);align-items:center;justify-content:center;gap:18px;z-index:100}
+  #loadingScreen h1{font-size:clamp(28px,5vw,54px);letter-spacing:.18em;font-weight:800;color:#fff;text-shadow:0 0 34px rgba(90,140,255,.65)}
+  #loadingScreen .sub{color:#9db4e8;letter-spacing:.35em;font-size:13px}
+  #loadBarWrap{width:min(460px,80vw);height:10px;background:#141c33;border:1px solid #2b3a63;border-radius:99px;overflow:hidden}
+  #loadBar{height:100%;width:0%;background:linear-gradient(90deg,#e23237,#ffb347);transition:width .25s}
+  #loadText{color:#c8d4f5;font-size:14px}
+  /* main menu */
+  #mainMenu{z-index:50;pointer-events:none;justify-content:flex-start;overflow-y:auto;padding-top:3.5vh;padding-bottom:44px;padding-left:6vw;background:linear-gradient(90deg,rgba(4,6,12,.88) 0%,rgba(4,6,12,.55) 42%,rgba(4,6,12,0) 75%)}
+  #mainMenu .inner{pointer-events:auto;max-width:480px}
+  .game-kicker{letter-spacing:.45em;color:#ffb347;font-size:12px;font-weight:700;margin-bottom:10px}
+  .game-title{font-size:clamp(34px,5.2vw,60px);line-height:.98;font-weight:900;letter-spacing:.04em;text-shadow:0 4px 30px rgba(0,0,0,.8)}
+  @media (max-height:800px){
+    #mainMenu{padding-top:16px;padding-bottom:40px}
+    .game-kicker{margin-bottom:5px;font-size:11px}
+    .game-title{font-size:clamp(28px,5.8vh,40px)}
+    .game-hindi{font-size:17px;margin:6px 0 3px}
+    .game-tag{font-size:12.5px;line-height:1.4;margin-bottom:10px}
+    .menu-btn{padding:9px 16px;margin:6px 0;font-size:15px;width:290px}
+    .menu-btn small{font-size:11px}
+    #menuHint{margin-top:9px;font-size:11.5px;line-height:1.45}
+    .version{display:none}
+  }
+  .game-title .red{color:#e23237}
+  .game-hindi{font-size:clamp(18px,2.4vw,27px);color:#dbe6ff;margin:10px 0 6px;font-weight:600}
+  .game-tag{color:#a9bce4;font-size:15px;line-height:1.55;margin-bottom:26px;max-width:420px}
+  .menu-btn{display:block;width:320px;max-width:82vw;text-align:left;margin:10px 0;padding:15px 20px;font-size:18px;font-weight:700;color:#eef2ff;background:linear-gradient(90deg,rgba(20,28,52,.92),rgba(20,28,52,.55));border:1px solid #31457a;border-left:5px solid #e23237;border-radius:10px;transition:.18s}
+  .menu-btn:hover:not(:disabled){transform:translateX(8px);background:linear-gradient(90deg,rgba(226,50,55,.85),rgba(20,28,52,.7));border-color:#ffb347}
+  .menu-btn:disabled{opacity:.38;cursor:not-allowed}
+  .menu-btn small{display:block;font-size:12px;font-weight:400;color:#a9bce4;margin-top:2px}
+  #menuHint{margin-top:18px;color:#8fa3cf;font-size:13px;line-height:1.6;max-width:430px}
+  .version{position:absolute;left:22px;bottom:16px;color:#7186b3;font-size:12px}
+  /* modals */
+  .modal{position:fixed;inset:0;z-index:60;background:rgba(3,5,10,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal-card{width:min(640px,94vw);max-height:88vh;overflow:auto;background:linear-gradient(160deg,#121a30,#0a0f1e);border:1px solid #34497e;border-radius:18px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .modal-card h2{font-size:28px;margin-bottom:6px}
+  .modal-card .muted{color:#9db0d8;font-size:14px;line-height:1.6;margin-bottom:16px}
+  .close-x{float:right;background:#1c2947;color:#fff;border:1px solid #3a548c;width:38px;height:38px;border-radius:10px;font-size:17px}
+  .mission-item{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;margin:10px 0;padding:16px;background:#141e36;border:1px solid #2c4070;border-radius:12px;color:#eef2ff}
+  .mission-item:hover:not(:disabled){border-color:#ffb347;background:#1a2745}
+  .mission-item:disabled{opacity:.4;cursor:not-allowed}
+  .mission-item b{font-size:17px}.mission-item span{display:block;color:#9db0d8;font-size:13px;margin-top:3px}
+  .badge{flex:none;padding:6px 11px;border-radius:99px;font-size:12px;font-weight:700;background:#23345e}
+  .badge.done{background:#1d5c3a}.badge.lock{background:#3a2330;color:#ff9db0}
+  .field{margin:16px 0}.field label{display:block;font-weight:700;margin-bottom:8px}
+  .field select{width:100%;padding:12px;background:#0d1526;color:#fff;border:1px solid #34497e;border-radius:10px;font-size:15px}
+  .field input[type=range]{width:100%;accent-color:#e23237;height:28px}
+  .checkrow{display:flex;align-items:center;gap:10px;font-size:15px;margin:12px 0}
+  .checkrow input{width:20px;height:20px;accent-color:#e23237}
+  .big-btn{display:inline-block;margin:8px 8px 0 0;padding:13px 24px;border-radius:11px;border:1px solid #ffb347;background:linear-gradient(90deg,#e23237,#c81e2b);color:#fff;font-weight:800;font-size:16px}
+  .big-btn.ghost{background:#16223d;border-color:#3a548c}
+  .big-btn:hover{filter:brightness(1.15)}
+  .credits-text{line-height:2;color:#c9d6f6;font-size:15px;white-space:pre-line;text-align:center}
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;z-index:20;pointer-events:none}
+  #topLeft{position:absolute;top:16px;left:16px;width:min(430px,52vw)}
+  #missionTitle{font-size:13px;letter-spacing:.25em;color:#ffb347;font-weight:800;text-shadow:0 2px 8px #000}
+  #objectiveText{margin-top:6px;font-size:19px;font-weight:700;line-height:1.35;text-shadow:0 2px 10px #000,0 0 3px #000;background:linear-gradient(90deg,rgba(5,8,16,.72),rgba(5,8,16,0));padding:9px 13px;border-left:4px solid #e23237;border-radius:0 10px 10px 0}
+  #objectiveSub{color:#bcd0ff;font-size:13px;margin-top:5px;text-shadow:0 2px 6px #000}
+  #missionTimer{margin-top:8px;display:inline-block;padding:7px 14px;border-radius:99px;background:rgba(120,10,20,.82);border:1px solid #ff7080;font-weight:900;font-size:17px}
+  #missionTimer.warn{animation:pulse .7s infinite alternate}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.09)}}
+  #bars{position:absolute;left:16px;bottom:16px;width:280px;max-width:44vw}
+  .bar-row{display:flex;align-items:center;gap:9px;margin-top:7px}
+  .bar-label{width:52px;font-size:12px;font-weight:800;letter-spacing:.08em;text-shadow:0 2px 5px #000}
+  .bar{flex:1;height:15px;background:rgba(8,12,22,.78);border:1px solid rgba(255,255,255,.35);border-radius:99px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+  .bar>div{height:100%;transition:width .18s}
+  #healthFill{background:linear-gradient(90deg,#ff4757,#ff6b81);width:100%}
+  #energyFill{background:linear-gradient(90deg,#2ed573,#7bed9f);width:100%}
+  #statsLine{margin-top:8px;font-size:13px;color:#dbe6ff;text-shadow:0 2px 6px #000;line-height:1.5}
+  #gadgetLine{font-size:13px;color:#ffd98a;font-weight:700}
+  #minimapWrap{position:absolute;top:16px;right:16px;width:168px;height:168px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.5);box-shadow:0 10px 30px rgba(0,0,0,.65);background:#0a1220}
+  #minimap{width:100%;height:100%}
+  #compass{position:absolute;top:188px;right:16px;width:168px;text-align:center;font-size:12px;color:#dbe6ff;text-shadow:0 2px 6px #000;letter-spacing:.3em}
+  #comboText{position:absolute;right:26px;bottom:210px;font-size:30px;font-weight:900;color:#ffb347;text-shadow:0 3px 12px #000;transform:rotate(-3deg)}
+  #comboText small{display:block;font-size:13px;color:#fff;text-align:right;letter-spacing:.2em}
+  #hintKeys{position:absolute;right:16px;bottom:14px;font-size:12px;color:#aebfe6;text-align:right;line-height:1.7;text-shadow:0 2px 6px #000;background:rgba(5,8,16,.45);padding:8px 12px;border-radius:10px}
+  #interactPrompt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:rgba(6,10,20,.88);border:1.5px solid #ffb347;color:#fff;padding:11px 20px;border-radius:99px;font-weight:800;font-size:16px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+  #interactPrompt .key{display:inline-block;background:#e23237;border-radius:7px;padding:2px 10px;margin-right:8px}
+  #interactBarWrap{width:230px;height:9px;background:#1a2745;border:1px solid #465f99;border-radius:99px;margin:9px auto 0;overflow:hidden}
+  #interactFill{height:100%;width:0%;background:linear-gradient(90deg,#ffb347,#e23237)}
+  #detectionWrap{position:absolute;left:50%;top:15%;transform:translateX(-50%);width:260px;text-align:center;font-weight:800;color:#ffb347;text-shadow:0 2px 8px #000;font-size:14px;letter-spacing:.15em}
+  #detectionBar{height:10px;background:rgba(10,14,24,.8);border:1px solid #ffb347;border-radius:99px;overflow:hidden;margin-top:5px}
+  #detectionFill{height:100%;width:0%;background:#ff4757}
+  #crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:10px;height:10px;border:2px solid rgba(255,255,255,.85);border-radius:50%;box-shadow:0 0 8px rgba(0,0,0,.7)}
+  #crosshair.hot{border-color:#ff4757;width:16px;height:16px;background:rgba(255,71,87,.3)}
+  #bossWrap{position:absolute;left:50%;top:64px;transform:translateX(-50%);width:min(520px,70vw);text-align:center}
+  #bossName{font-size:19px;font-weight:900;letter-spacing:.14em;text-shadow:0 3px 10px #000}
+  #bossBarOuter{height:17px;margin-top:6px;background:rgba(8,10,18,.85);border:2px solid #ff7080;border-radius:99px;overflow:hidden}
+  #bossFill{height:100%;width:100%;background:linear-gradient(90deg,#c81e2b,#ff6b81);transition:width .2s}
+  #toast{position:absolute;left:50%;top:24%;transform:translateX(-50%);padding:13px 26px;border-radius:14px;background:linear-gradient(90deg,rgba(20,30,60,.95),rgba(60,20,24,.95));border:1.5px solid #ffb347;font-size:18px;font-weight:800;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.7);max-width:86vw}
+  #damageVignette{position:fixed;inset:0;z-index:15;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,rgba(220,20,40,.55) 100%);opacity:0;transition:opacity .12s}
+  /* dialogue */
+  #letterTop,#letterBot{position:fixed;left:0;right:0;height:0;background:#000;z-index:30;transition:height .5s;pointer-events:none}
+  #letterTop{top:0}#letterBot{bottom:0}
+  body.cinematic #letterTop,body.cinematic #letterBot{height:9vh}
+  #dialogueBox{position:fixed;left:50%;bottom:11vh;transform:translateX(-50%);width:min(900px,94vw);z-index:35;background:linear-gradient(180deg,rgba(6,9,18,.82),rgba(6,9,18,.94));border:1px solid rgba(255,179,71,.55);border-radius:16px;padding:18px 24px 14px;box-shadow:0 20px 50px rgba(0,0,0,.75)}
+  #speakerName{font-size:15px;font-weight:900;letter-spacing:.14em;color:#ffb347;margin-bottom:7px}
+  #dialogueText{font-size:clamp(17px,2.2vw,23px);line-height:1.55;min-height:58px;color:#fff}
+  #dialogueFoot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:#93a7d4;font-size:13px}
+  #btnNextLine{background:#e23237;color:#fff;border:none;padding:8px 18px;border-radius:99px;font-weight:800}
+  #btnSkipDialogue{background:transparent;color:#93a7d4;border:1px solid #3a548c;padding:7px 15px;border-radius:99px}
+  #choiceBox{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .choice-btn{padding:13px 18px;border-radius:12px;background:#18264a;border:1.5px solid #ffb347;color:#fff;font-size:16px;font-weight:700;text-align:left}
+  .choice-btn:hover{background:#7a1620}
+  /* briefing / complete / pause */
+  .center-card{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;background:rgba(3,5,10,.66);backdrop-filter:blur(4px);padding:18px}
+  .card{width:min(680px,95vw);max-height:92vh;overflow-y:auto;background:linear-gradient(160deg,#131c34,#090e1b);border:1px solid #3a548c;border-left:6px solid #e23237;border-radius:20px;padding:32px;box-shadow:0 30px 90px rgba(0,0,0,.8)}
+  .card .kicker{letter-spacing:.35em;color:#ffb347;font-size:12px;font-weight:800}
+  .card h2{font-size:clamp(26px,4vw,38px);margin:8px 0 12px}
+  .card p{color:#c2d0f2;line-height:1.7;font-size:16px}
+  .card ul{margin:14px 0 6px 20px;color:#dbe6ff;line-height:1.9}
+  #fadeScreen{position:fixed;inset:0;background:#000;z-index:90;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;transition:opacity .45s}
+  #fadeScreen h2{font-size:34px;letter-spacing:.2em}
+  #fadeScreen p{color:#9db0d8}
+  #pauseMenu{z-index:65}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+  .stat-cell{background:#101a30;border:1px solid #2c4070;border-radius:12px;padding:13px}
+  .stat-cell b{font-size:22px;color:#ffb347}.stat-cell span{display:block;color:#9db0d8;font-size:12px;margin-top:2px}
+  @media (max-width:700px){ #hintKeys{display:none} #minimapWrap{width:118px;height:118px} #compass{top:140px;width:118px} #bars{width:205px} }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="damageVignette"></div>
+
+<!-- LOADING -->
+<div id="loadingScreen" class="screen">
+  <div class="sub">रुद्रपुर सिटी लोड हो रही है</div>
+  <h1>THE LAST SACRIFICE</h1>
+  <div id="loadBarWrap"><div id="loadBar"></div></div>
+  <div id="loadText">शहर का नक्शा बन रहा है…</div>
+</div>
+
+<!-- MAIN MENU -->
+<div id="mainMenu" class="screen hidden">
+  <div class="inner">
+    <div class="game-kicker">रुद्रपुर • ओपन वर्ल्ड • सुपरहीरो</div>
+    <div class="game-title">THE LAST<br><span class="red">SACRIFICE</span></div>
+    <div class="game-hindi">एक मुखौटा। एक वादा। एक आख़िरी कुर्बानी।</div>
+    <p class="game-tag">साधारण युवक देसाई रुद्र दिन में आम इंसान है… और रात में रुद्रपुर का वेब-हीरो। कशिश की किडनैपिंग, राम्भा का षड्यंत्र और राहुल का बदला — छह मिशनों में शहर की किस्मत तुम्हारे हाथ में है।</p>
+    <button class="menu-btn" id="btnNew">नया खेल<small>कहानी की शुरुआत से — Mission 1</small></button>
+    <button class="menu-btn" id="btnContinue">जारी रखें<small id="continueSub">कोई सेव नहीं मिला</small></button>
+    <button class="menu-btn" id="btnMissions">मिशन चुनें<small>अनलॉक किए गए मिशन दोबारा खेलें</small></button>
+    <button class="menu-btn" id="btnSettings">सेटिंग्स<small>ग्राफ़िक्स • आवाज़ • सबटाइटल</small></button>
+    <button class="menu-btn" id="btnCredits">क्रेडिट्स<small>टीम और धन्यवाद</small></button>
+    <div id="menuHint">🎮 कंट्रोल: <b>WASD</b> चलना • <b>माउस</b> कैमरा • <b>LMB दबाकर रखो</b> वेब-स्विंग • <b>LMB टैप / F</b> हमला • <b>Space</b> कूद • <b>E</b> इंटरैक्ट • <b>Q</b> डोज • <b>R</b> वेब-ज़िप • <b>G</b> EMP गैजेट • <b>P</b> पॉज़<br>🖱️ खेल शुरू करने के लिए स्क्रीन पर क्लिक करो — माउस लॉक होगा।</div>
+  </div>
+  <div class="version">THE LAST SACRIFICE v1.0 • Three.js WebGL • Desktop Browser • Hindi Subtitles</div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="topLeft">
+    <div id="missionTitle">FREE ROAM — रुद्रपुर</div>
+    <div id="objectiveText">शहर में घूमो, वेब से उड़ो!</div>
+    <div id="objectiveSub"></div>
+    <div id="missionTimer" class="hidden">⏱ 3:00</div>
+  </div>
+  <div id="bars">
+    <div class="bar-row"><div class="bar-label">❤️ HP</div><div class="bar"><div id="healthFill"></div></div></div>
+    <div class="bar-row"><div class="bar-label">🕸 वेब</div><div class="bar"><div id="energyFill"></div></div></div>
+    <div id="statsLine">⭐ रेपुटेशन: <span id="repVal">0</span> • ❤️ रिश्ता: <span id="relVal">50</span> • 🏆 स्कोर: <span id="scoreVal">0</span></div>
+    <div id="gadgetLine">🕸 वेब-शूटर तैयार</div>
+  </div>
+  <div id="minimapWrap"><canvas id="minimap" width="336" height="336"></canvas></div>
+  <div id="compass">▲ उत्तर</div>
+  <div id="bossWrap" class="hidden"><div id="bossName">राहुल</div><div id="bossBarOuter"><div id="bossFill"></div></div></div>
+  <div id="detectionWrap" class="hidden">⚠ पहचान खतरा<div id="detectionBar"><div id="detectionFill"></div></div></div>
+  <div id="comboText" class="hidden">12<small>COMBO</small></div>
+  <div id="crosshair"></div>
+  <div id="interactPrompt" class="hidden"><span class="key">E</span><span id="interactLabel">इंटरैक्ट</span><div id="interactBarWrap"><div id="interactFill"></div></div></div>
+  <div id="toast" class="hidden">टोस्ट</div>
+  <div id="hintKeys">WASD चलो • SHIFT दौड़ो • SPACE कूद/चढ़ो<br>LMB टैप हमला • LMB होल्ड वेब-स्विंग<br>R वेब-ज़िप • Q डोज • G EMP • P पॉज़</div>
+</div>
+
+<!-- LETTERBOX + DIALOGUE -->
+<div id="letterTop"></div><div id="letterBot"></div>
+<div id="dialogueBox" class="hidden">
+  <div id="speakerName">रुद्र</div>
+  <div id="dialogueText">…</div>
+  <div id="choiceBox" class="hidden"></div>
+  <div id="dialogueFoot"><span>SPACE / क्लिक — अगली लाइन</span><span><button id="btnSkipDialogue">स्किप ⏭</button> <button id="btnNextLine">आगे ▶</button></span></div>
+</div>
+
+<!-- BRIEFING -->
+<div id="briefingScreen" class="center-card hidden">
+  <div class="card">
+    <div class="kicker" id="briefKicker">MISSION 1</div>
+    <h2 id="briefTitle">हीरो का जन्म</h2>
+    <p id="briefDesc">…</p>
+    <ul id="briefList"></ul>
+    <button class="big-btn" id="btnStartBriefing">मिशन शुरू करो ▶</button>
+    <button class="big-btn ghost" id="btnCloseBriefing">वापस</button>
+  </div>
+</div>
+
+<!-- MISSION COMPLETE -->
+<div id="completeScreen" class="center-card hidden">
+  <div class="card">
+    <div class="kicker">मिशन सफल</div>
+    <h2 id="completeTitle">Mission Complete</h2>
+    <p id="completeDesc">शाबाश!</p>
+    <div class="stat-grid" id="completeStats"></div>
+    <button class="big-btn" id="btnNextMission">अगला मिशन ▶</button>
+    <button class="big-btn ghost" id="btnFreeRoam">शहर में घूमो 🏙</button>
+    <button class="big-btn ghost" id="btnToMenu">मेनू</button>
+  </div>
+</div>
+
+<!-- PAUSE -->
+<div id="pauseMenu" class="center-card hidden">
+  <div class="card">
+    <div class="kicker">PAUSE</div>
+    <h2>खेल रुका है</h2>
+    <div class="stat-grid" id="pauseStats"></div>
+    <p id="pauseUpgrades" style="font-size:14px"></p>
+    <button class="big-btn" id="btnResume">जारी रखें ▶</button>
+    <button class="big-btn ghost" id="btnRestartMission">मिशन रीस्टार्ट</button>
+    <button class="big-btn ghost" id="btnPauseSettings">सेटिंग्स</button>
+    <button class="big-btn ghost" id="btnSaveMenu">सेव करके मेनू</button>
+  </div>
+</div>
+
+<!-- MISSIONS MODAL -->
+<div id="missionModal" class="modal hidden">
+  <div class="modal-card">
+    <button class="close-x" data-close="missionModal">✕</button>
+    <h2>मिशन चुनें</h2>
+    <p class="muted">पहले मिशन पूरे करने पर अगले मिशन अनलॉक होते हैं। Mission 2 के तुम्हारे फैसले का असर पूरी कहानी पर पड़ेगा…</p>
+    <div id="missionList"></div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-card">
+    <button class="close-x" data-close="settingsModal">✕</button>
+    <h2>सेटिंग्स</h2>
+    <p class="muted">बदलाव तुरंत लागू होते हैं और सेव हो जाते हैं।</p>
+    <div class="field"><label>🎨 ग्राफ़िक्स क्वालिटी</label>
+      <select id="setQuality"><option value="low">Low — हल्का (पुराने लैपटॉप)</option><option value="medium">Medium — संतुलित</option><option value="high">High — RTX 3050 जैसा अनुभव</option></select></div>
+    <div class="field"><label>🔊 मास्टर वॉल्यूम <span id="volMasterVal"></span></label><input type="range" id="setVolMaster" min="0" max="100" value="80"></div>
+    <div class="field"><label>🎵 म्यूज़िक <span id="volMusicVal"></span></label><input type="range" id="setVolMusic" min="0" max="100" value="50"></div>
+    <div class="field"><label>💥 साउंड इफ़ेक्ट्स <span id="volSfxVal"></span></label><input type="range" id="setVolSfx" min="0" max="100" value="80"></div>
+    <label class="checkrow"><input type="checkbox" id="setSubtitles" checked> हिंदी सबटाइटल / डायलॉग बॉक्स दिखाओ</label>
+    <label class="checkrow"><input type="checkbox" id="setShake" checked> कैमरा शेक (हमले पर)</label>
+    <div class="field"><label>🌦 मौसम</label>
+      <select id="setWeather"><option value="clear">साफ़ मौसम</option><option value="rain">बारिश 🌧</option><option value="fog">कोहरा 🌫</option></select></div>
+    <button class="big-btn" id="btnSettingsDone">हो गया ✓</button>
+  </div>
+</div>
+
+<!-- CREDITS MODAL -->
+<div id="creditsModal" class="modal hidden">
+  <div class="modal-card">
+    <button class="close-x" data-close="creditsModal">✕</button>
+    <h2 style="text-align:center">🎬 क्रेडिट्स</h2>
+    <div class="credits-text" id="creditsText"></div>
+    <div style="text-align:center"><button class="big-btn" data-close="creditsModal">वापस</button></div>
+  </div>
+</div>
+
+<!-- ACHIEVEMENT / END CREDITS -->
+<div id="endScreen" class="center-card hidden">
+  <div class="card" style="text-align:center">
+    <div class="kicker">THE LAST SACRIFICE</div>
+    <h2 id="endTitle">कुर्बानी स्वीकार हुई 🌅</h2>
+    <p id="endDesc"></p>
+    <div class="stat-grid" id="endStats"></div>
+    <div class="credits-text" style="font-size:13px;max-height:180px;overflow:auto" id="endCredits"></div>
+    <button class="big-btn" id="btnEndFreeRoam">रुद्रपुर में स्वतंत्र घूमो 🏙</button>
+    <button class="big-btn ghost" id="btnEndMenu">मेनू</button>
+  </div>
+</div>
+
+<div id="fadeScreen" class="hidden"><h2 id="fadeTitle">THE LAST SACRIFICE</h2><p id="fadeText">लोड हो रहा है…</p></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
